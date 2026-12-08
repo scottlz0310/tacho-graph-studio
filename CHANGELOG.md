@@ -8,6 +8,7 @@
 
 ### Changed
 
+- App/CI: Windows SDK ターゲットバージョンを `10.0.22621.0` から `10.0.26100.0` へ引き上げ、`Directory.Build.props` へ集約した。あわせて `renovate.json` に `customManagers` を追加し、`Directory.Build.props` と `Package.appxmanifest` の Windows SDK バージョンを `Microsoft.Windows.SDK.NET.Ref`（GA）に連動して自動追跡するようにした（[#191](https://github.com/scottlz0310/tacho-graph-studio/pull/191) 対応）
 - CI: リリースを release-automate 経由に移行した。手動の Prepare Release が `chore(release): vX.Y.Z` の準備 PR（CHANGELOG の確定）を作り、そのマージで release.yml が draft の Release とタグを作成する。MSIX のビルド・署名、成果物の添付、Release からの再取得による SHA-256 照合を経て、Release を公開する。タグの手動 push による発行は廃止した。CHANGELOG には release-automate が要求する `## [Unreleased]` 見出しと比較リンクを追加した（#164）
 - `renovate.json` の `extends` から、中央プリセットで解除済みの非推奨プリセット（`options/automerge`・`options/schedule`・`options/security`）への参照を削除した。スケジュール・待機期間・自動マージ等は中央側で既に解除されているため更新の挙動は変わらず、Dependency Dashboard の警告表示が消える。
 
