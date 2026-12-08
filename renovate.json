@@ -4,5 +4,34 @@
     "github>scottlz0310/renovate-config//presets/default",
     "github>scottlz0310/renovate-config//presets/languages/csharp",
     "github>scottlz0310/renovate-config//presets/tools/lefthook"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "標準 NuGet マネージャーは TFM / Package.appxmanifest の Windows SDK バージョンを追跡しないため、Microsoft.Windows.SDK.NET.Ref の GA 版（4 桁目を .0 に正規化）と連動させる",
+      "managerFilePatterns": [
+        "/^Directory\\.Build\\.props$/",
+        "/^src/TachoGraphStudio\\.App/Package\\.appxmanifest$/"
+      ],
+      "matchStrings": [
+        "<WindowsTargetPlatformVersion>(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.0</WindowsTargetPlatformVersion>",
+        "MaxVersionTested=\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.0\""
+      ],
+      "depNameTemplate": "Microsoft.Windows.SDK.NET.Ref",
+      "datasourceTemplate": "nuget",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)\\.\\d+$",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Windows SDK ターゲット更新を Microsoft packages グループから分離し、専用ラベルと接頭辞で PR 一覧から判別できるようにする",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["Microsoft.Windows.SDK.NET.Ref"],
+      "groupName": "Windows SDK target",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "sdk",
+      "addLabels": ["windows-sdk-target"]
+    }
   ]
 }
