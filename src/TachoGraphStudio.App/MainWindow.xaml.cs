@@ -218,6 +218,7 @@ public sealed partial class MainWindow : Window
             // アプリ状態の復元(FR-22)。読込失敗時は既定値で継続する
             AppState? appState = await TryReadAppStateAsync();
             ApplyAppState(appState);
+            ApplyPaneWidths(appState);
 
             TargetDatePicker.Date = new DateTimeOffset(
                 StageViewModel.TargetDate.ToDateTime(TimeOnly.MinValue));
@@ -264,15 +265,48 @@ public sealed partial class MainWindow : Window
         _lastShownVersion = state.LastShownVersion;
         StageViewModel.RestoreFrom(state, Directory.Exists);
 
-        if (AppStateRestore.ResolveSidebarWidth(
-                state.SidebarWidth,
-                SidebarColumn.MinWidth,
-                SidebarColumn.MaxWidth) is { } sidebarWidth)
-        {
-            SidebarColumn.Width = new GridLength(sidebarWidth);
-        }
-
         ApplyWindowPlacement(state.Window);
+    }
+
+    // 5 ペイン幅の復元(#196)。ウィンドウ配置の適用後に呼び、現在ウィンドウ幅に対して
+    // 中央プレビューが最小幅を割らないよう超過分を按分クランプする
+    private void ApplyPaneWidths(AppState? state)
+    {
+        // 外側左右余白(32) + スプリッタ 4 本(48) + 中央プレビュー最小幅
+        const double OuterPaddingAndSplittersWidth = 32.0 + (12.0 * 4);
+        double scale = RootGrid.XamlRoot is { RasterizationScale: > 0 } xamlRoot
+            ? xamlRoot.RasterizationScale
+            : 1.0;
+        double? availableWidth = AppWindow.ClientSize.Width > 0
+            ? AppWindow.ClientSize.Width / scale
+            : RootGrid.ActualWidth > 0
+                ? RootGrid.ActualWidth
+                : null;
+
+        ResolvedPaneWidths resolved = AppStateRestore.ResolvePaneWidths(
+            state?.SidebarWidth,
+            state?.ThumbnailPaneWidth,
+            state?.RotationPaneWidth,
+            state?.MetadataPaneWidth,
+            new PaneWidthConstraint(SidebarColumn.Width.Value, SidebarColumn.MinWidth, SidebarColumn.MaxWidth),
+            new PaneWidthConstraint(ThumbnailColumn.Width.Value, ThumbnailColumn.MinWidth, ThumbnailColumn.MaxWidth),
+            new PaneWidthConstraint(RotationColumn.Width.Value, RotationColumn.MinWidth, RotationColumn.MaxWidth),
+            new PaneWidthConstraint(MetadataColumn.Width.Value, MetadataColumn.MinWidth, MetadataColumn.MaxWidth),
+            availableWidth,
+            OuterPaddingAndSplittersWidth + PreviewColumn.MinWidth);
+
+        SidebarColumn.Width = new GridLength(resolved.Sidebar);
+        ThumbnailColumn.Width = new GridLength(resolved.Thumbnail);
+        RotationColumn.Width = new GridLength(resolved.Rotation);
+        MetadataColumn.Width = new GridLength(resolved.Metadata);
+    }
+
+    private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_isAppStateTrackingEnabled && e.PreviousSize.Width != e.NewSize.Width)
+        {
+            RequestSaveAppState();
+        }
     }
 
     // 復元先の算出(保存値の妥当性判定と作業領域へのクランプ)は WindowPlacementTracker が担う。
@@ -461,10 +495,16 @@ public sealed partial class MainWindow : Window
         return StageViewModel.CaptureInto(new AppState
         {
             LastShownVersion = _lastShownVersion,
-            SidebarWidth = SidebarColumn.ActualWidth,
+            SidebarWidth = CaptureColumnWidth(SidebarColumn),
+            ThumbnailPaneWidth = CaptureColumnWidth(ThumbnailColumn),
+            RotationPaneWidth = CaptureColumnWidth(RotationColumn),
+            MetadataPaneWidth = CaptureColumnWidth(MetadataColumn),
             Window = _windowPlacementTracker.Capture(isMaximized),
         });
     }
+
+    private static double? CaptureColumnWidth(ColumnDefinition column) =>
+        column.ActualWidth > 0 ? column.ActualWidth : null;
 
     // 処理対象日の一括指定(FR-14)。クリア(null)時は表示を直前の日付へ戻し、
     // 表示値と TargetDate が乖離しないようにする(戻す代入で再度 DateChanged が発火するが、

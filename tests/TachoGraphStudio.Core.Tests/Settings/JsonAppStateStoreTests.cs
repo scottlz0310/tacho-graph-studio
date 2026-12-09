@@ -28,6 +28,9 @@ public sealed class JsonAppStateStoreTests : IDisposable
             },
             LastShownVersion = "0.1.6",
             SidebarWidth = 420.5,
+            ThumbnailPaneWidth = 148.0,
+            RotationPaneWidth = 120.5,
+            MetadataPaneWidth = 300.0,
             Window = new WindowPlacement(100, 50, 1440, 900, IsMaximized: false),
         };
 
@@ -54,7 +57,27 @@ public sealed class JsonAppStateStoreTests : IDisposable
         Assert.Null(restored.ImageProcessing);
         Assert.Null(restored.LastShownVersion);
         Assert.Null(restored.SidebarWidth);
+        Assert.Null(restored.ThumbnailPaneWidth);
+        Assert.Null(restored.RotationPaneWidth);
+        Assert.Null(restored.MetadataPaneWidth);
         Assert.Null(restored.Window);
+    }
+
+    // 旧 app-state.json(追加 3 ペイン幅が未記録)をそのまま読み込めること(#196)
+    [Fact]
+    public async Task ReadAsync_LegacyFileWithoutNewPaneWidthsDefaultsThemToNull()
+    {
+        Directory.CreateDirectory(_temporaryDirectory);
+        await File.WriteAllTextAsync(StatePath, """{"version":1,"sidebarWidth":380}""");
+        using JsonAppStateStore store = new(StatePath);
+
+        AppState? restored = await store.ReadAsync();
+
+        Assert.NotNull(restored);
+        Assert.Equal(380, restored.SidebarWidth);
+        Assert.Null(restored.ThumbnailPaneWidth);
+        Assert.Null(restored.RotationPaneWidth);
+        Assert.Null(restored.MetadataPaneWidth);
     }
 
     [Fact]

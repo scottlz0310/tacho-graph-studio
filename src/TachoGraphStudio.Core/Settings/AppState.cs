@@ -24,6 +24,12 @@ public sealed record AppState
 
     public double? SidebarWidth { get; init; }
 
+    public double? ThumbnailPaneWidth { get; init; }
+
+    public double? RotationPaneWidth { get; init; }
+
+    public double? MetadataPaneWidth { get; init; }
+
     public WindowPlacement? Window { get; init; }
 }
 

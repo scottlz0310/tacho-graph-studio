@@ -54,6 +54,9 @@ public sealed class JsonAppStateStore : IAppStateStore, IDisposable
             ImageProcessing = document.ImageProcessing,
             LastShownVersion = document.LastShownVersion,
             SidebarWidth = document.SidebarWidth,
+            ThumbnailPaneWidth = document.ThumbnailPaneWidth,
+            RotationPaneWidth = document.RotationPaneWidth,
+            MetadataPaneWidth = document.MetadataPaneWidth,
             Window = document.Window,
         };
     }
@@ -72,6 +75,9 @@ public sealed class JsonAppStateStore : IAppStateStore, IDisposable
             ImageProcessing = state.ImageProcessing,
             LastShownVersion = state.LastShownVersion,
             SidebarWidth = state.SidebarWidth,
+            ThumbnailPaneWidth = state.ThumbnailPaneWidth,
+            RotationPaneWidth = state.RotationPaneWidth,
+            MetadataPaneWidth = state.MetadataPaneWidth,
             Window = state.Window,
         };
 
@@ -100,6 +106,12 @@ public sealed class JsonAppStateStore : IAppStateStore, IDisposable
         public string? LastShownVersion { get; init; }
 
         public double? SidebarWidth { get; init; }
+
+        public double? ThumbnailPaneWidth { get; init; }
+
+        public double? RotationPaneWidth { get; init; }
+
+        public double? MetadataPaneWidth { get; init; }
 
         public WindowPlacement? Window { get; init; }
     }
