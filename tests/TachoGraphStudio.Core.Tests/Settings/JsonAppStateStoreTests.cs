@@ -31,6 +31,14 @@ public sealed class JsonAppStateStoreTests : IDisposable
             ThumbnailPaneWidth = 148.0,
             RotationPaneWidth = 120.5,
             MetadataPaneWidth = 300.0,
+            RosterColumnWidths = new RosterColumnWidths
+            {
+                ControlNumber = 60.0,
+                Detail = 110.5,
+                VehicleType = 120.0,
+                RegistrationNumber = 72.0,
+                Driver = 90.0,
+            },
             Window = new WindowPlacement(100, 50, 1440, 900, IsMaximized: false),
         };
 
@@ -60,6 +68,7 @@ public sealed class JsonAppStateStoreTests : IDisposable
         Assert.Null(restored.ThumbnailPaneWidth);
         Assert.Null(restored.RotationPaneWidth);
         Assert.Null(restored.MetadataPaneWidth);
+        Assert.Null(restored.RosterColumnWidths);
         Assert.Null(restored.Window);
     }
 
@@ -78,6 +87,7 @@ public sealed class JsonAppStateStoreTests : IDisposable
         Assert.Null(restored.ThumbnailPaneWidth);
         Assert.Null(restored.RotationPaneWidth);
         Assert.Null(restored.MetadataPaneWidth);
+        Assert.Null(restored.RosterColumnWidths);
     }
 
     [Fact]

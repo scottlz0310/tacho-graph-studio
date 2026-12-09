@@ -30,7 +30,23 @@ public sealed record AppState
 
     public double? MetadataPaneWidth { get; init; }
 
+    public RosterColumnWidths? RosterColumnWidths { get; init; }
+
     public WindowPlacement? Window { get; init; }
+}
+
+// 名簿テーブル各列の幅(論理ピクセル、#198)。null は既定幅(*追従など)を表す
+public sealed record RosterColumnWidths
+{
+    public double? ControlNumber { get; init; }
+
+    public double? Detail { get; init; }
+
+    public double? VehicleType { get; init; }
+
+    public double? RegistrationNumber { get; init; }
+
+    public double? Driver { get; init; }
 }
 
 // 通常表示時のウィンドウ位置・サイズ(物理ピクセル)と最大化状態

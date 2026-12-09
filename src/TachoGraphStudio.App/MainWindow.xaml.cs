@@ -134,6 +134,12 @@ public sealed partial class MainWindow : Window
             {
                 _templateSelectionController.ApplyFromViewModel(StageViewModel.SelectedTemplate);
             }
+            else if (e.PropertyName == nameof(StageViewModel.SelectedDisc)
+                && StageViewModel.SelectedDisc is { } selectedDisc)
+            {
+                // 確定保存して次へ等で選択が移った際、サムネイル列を可視領域へ追従させる(#198)
+                DiscThumbnailListView.ScrollIntoView(selectedDisc);
+            }
         };
 
         // 起動処理(OnRootGridLoaded)の await 中に最大化されても配置を保存できるよう、
@@ -219,6 +225,7 @@ public sealed partial class MainWindow : Window
             AppState? appState = await TryReadAppStateAsync();
             ApplyAppState(appState);
             ApplyPaneWidths(appState);
+            ApplyRosterColumnWidths(appState?.RosterColumnWidths);
 
             TargetDatePicker.Date = new DateTimeOffset(
                 StageViewModel.TargetDate.ToDateTime(TimeOnly.MinValue));
@@ -304,6 +311,39 @@ public sealed partial class MainWindow : Window
     private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (_isAppStateTrackingEnabled && e.PreviousSize.Width != e.NewSize.Width)
+        {
+            RequestSaveAppState();
+        }
+    }
+
+    // 名簿テーブル各列の幅復元(#198)。未保存・非有限値は既定(*追従など)のままにする
+    private void ApplyRosterColumnWidths(RosterColumnWidths? saved)
+    {
+        if (saved is null)
+        {
+            return;
+        }
+
+        ApplyRosterColumnWidth(RosterControlNumberColumn, saved.ControlNumber);
+        ApplyRosterColumnWidth(RosterDetailColumn, saved.Detail);
+        ApplyRosterColumnWidth(RosterVehicleTypeColumn, saved.VehicleType);
+        ApplyRosterColumnWidth(RosterRegistrationNumberColumn, saved.RegistrationNumber);
+        ApplyRosterColumnWidth(RosterDriverColumn, saved.Driver);
+    }
+
+    private static void ApplyRosterColumnWidth(TableViewColumn column, double? savedWidth)
+    {
+        double minWidth = column.MinWidth ?? 32.0;
+        double maxWidth = column.MaxWidth ?? 600.0;
+        if (AppStateRestore.ResolveSidebarWidth(savedWidth, minWidth, maxWidth) is { } width)
+        {
+            column.Width = new GridLength(width);
+        }
+    }
+
+    private void OnRosterColumnWidthChanged(DependencyObject sender, DependencyProperty dp)
+    {
+        if (_isAppStateTrackingEnabled)
         {
             RequestSaveAppState();
         }
@@ -450,7 +490,28 @@ public sealed partial class MainWindow : Window
             }
         };
 
+        RegisterRosterColumnWidthCallbacks();
+
         Closed += OnMainWindowClosed;
+    }
+
+    private void RegisterRosterColumnWidthCallbacks()
+    {
+        RosterControlNumberColumn.RegisterPropertyChangedCallback(
+            TableViewColumn.WidthProperty,
+            OnRosterColumnWidthChanged);
+        RosterDetailColumn.RegisterPropertyChangedCallback(
+            TableViewColumn.WidthProperty,
+            OnRosterColumnWidthChanged);
+        RosterVehicleTypeColumn.RegisterPropertyChangedCallback(
+            TableViewColumn.WidthProperty,
+            OnRosterColumnWidthChanged);
+        RosterRegistrationNumberColumn.RegisterPropertyChangedCallback(
+            TableViewColumn.WidthProperty,
+            OnRosterColumnWidthChanged);
+        RosterDriverColumn.RegisterPropertyChangedCallback(
+            TableViewColumn.WidthProperty,
+            OnRosterColumnWidthChanged);
     }
 
     private bool IsPresenterRestored() =>
@@ -499,9 +560,22 @@ public sealed partial class MainWindow : Window
             ThumbnailPaneWidth = CaptureColumnWidth(ThumbnailColumn),
             RotationPaneWidth = CaptureColumnWidth(RotationColumn),
             MetadataPaneWidth = CaptureColumnWidth(MetadataColumn),
+            RosterColumnWidths = CaptureRosterColumnWidths(),
             Window = _windowPlacementTracker.Capture(isMaximized),
         });
     }
+
+    private RosterColumnWidths CaptureRosterColumnWidths() => new()
+    {
+        ControlNumber = CaptureRosterColumnWidth(RosterControlNumberColumn),
+        Detail = CaptureRosterColumnWidth(RosterDetailColumn),
+        VehicleType = CaptureRosterColumnWidth(RosterVehicleTypeColumn),
+        RegistrationNumber = CaptureRosterColumnWidth(RosterRegistrationNumberColumn),
+        Driver = CaptureRosterColumnWidth(RosterDriverColumn),
+    };
+
+    private static double? CaptureRosterColumnWidth(TableViewColumn column) =>
+        column.Width.IsAbsolute && column.Width.Value > 0 ? column.Width.Value : null;
 
     private static double? CaptureColumnWidth(ColumnDefinition column) =>
         column.ActualWidth > 0 ? column.ActualWidth : null;

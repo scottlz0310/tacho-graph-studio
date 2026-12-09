@@ -57,6 +57,7 @@ public sealed class JsonAppStateStore : IAppStateStore, IDisposable
             ThumbnailPaneWidth = document.ThumbnailPaneWidth,
             RotationPaneWidth = document.RotationPaneWidth,
             MetadataPaneWidth = document.MetadataPaneWidth,
+            RosterColumnWidths = document.RosterColumnWidths,
             Window = document.Window,
         };
     }
@@ -78,6 +79,7 @@ public sealed class JsonAppStateStore : IAppStateStore, IDisposable
             ThumbnailPaneWidth = state.ThumbnailPaneWidth,
             RotationPaneWidth = state.RotationPaneWidth,
             MetadataPaneWidth = state.MetadataPaneWidth,
+            RosterColumnWidths = state.RosterColumnWidths,
             Window = state.Window,
         };
 
@@ -112,6 +114,8 @@ public sealed class JsonAppStateStore : IAppStateStore, IDisposable
         public double? RotationPaneWidth { get; init; }
 
         public double? MetadataPaneWidth { get; init; }
+
+        public RosterColumnWidths? RosterColumnWidths { get; init; }
 
         public WindowPlacement? Window { get; init; }
     }
