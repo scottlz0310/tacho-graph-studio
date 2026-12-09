@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text.Json;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -62,6 +63,10 @@ public sealed partial class RosterViewModel : ObservableObject
     public partial RosterDataSource? DataSource { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DataSourceLabel))]
+    public partial DateTimeOffset? LastRetrievedAt { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsErrorStateVisible))]
     [NotifyPropertyChangedFor(nameof(IsGridVisible))]
     public partial string? ErrorMessage { get; set; }
@@ -71,6 +76,7 @@ public sealed partial class RosterViewModel : ObservableObject
     public partial string? FilterSettingsWarningMessage { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRefresh))]
     [NotifyPropertyChangedFor(nameof(IsErrorStateVisible))]
     [NotifyPropertyChangedFor(nameof(IsGridVisible))]
     [NotifyPropertyChangedFor(nameof(IsNotConfiguredStateVisible))]
@@ -81,6 +87,7 @@ public sealed partial class RosterViewModel : ObservableObject
     public partial bool IsCredentialsInvalid { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRefresh))]
     [NotifyPropertyChangedFor(nameof(IsErrorStateVisible))]
     [NotifyPropertyChangedFor(nameof(IsGridVisible))]
     public partial bool IsLoading { get; set; }
@@ -106,10 +113,16 @@ public sealed partial class RosterViewModel : ObservableObject
 
     public string DataSourceLabel => DataSource switch
     {
+        RosterDataSource.Remote when LastRetrievedAt is { } retrievedAt =>
+            $"最終同期: {retrievedAt.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture)}",
         RosterDataSource.Remote => "最新の名簿を取得しました。",
+        RosterDataSource.Cache when LastRetrievedAt is { } retrievedAt =>
+            $"オフラインキャッシュ（{retrievedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture)} 取得）",
         RosterDataSource.Cache => "オフラインキャッシュを表示しています(最新の取得に失敗しました)。",
         _ => string.Empty,
     };
+
+    public bool CanRefresh => IsCredentialsConfigured && !IsLoading;
 
     public string NotConfiguredTitle => IsCredentialsInvalid
         ? "Supabase 接続設定が無効です"
@@ -172,12 +185,13 @@ public sealed partial class RosterViewModel : ObservableObject
         Entries.Clear();
         ErrorMessage = null;
         DataSource = null;
+        LastRetrievedAt = null;
         SelectedEntry = null;
     }
 
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        if (_rosterClient is null)
+        if (_rosterClient is null || IsLoading)
         {
             return;
         }
@@ -194,6 +208,7 @@ public sealed partial class RosterViewModel : ObservableObject
             RosterResult result = await _rosterClient.GetRosterAsync(cancellationToken);
             _allEntries = result.Entries;
             DataSource = result.Source;
+            LastRetrievedAt = result.RetrievedAt;
             ApplyFilter();
         }
         catch (SupabaseAuthenticationException exception)

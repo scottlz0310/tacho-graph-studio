@@ -36,6 +36,7 @@ public sealed class RosterFilterTests
     [Theory]
     [InlineData("snow", true)]
     [InlineData("DOZER", true)]
+    [InlineData("ロータリ", true)]
     [InlineData("8T", true)]
     [InlineData("札幌 100", true)]
     [InlineData("YAMADA", true)]
@@ -47,6 +48,7 @@ public sealed class RosterFilterTests
     {
         RosterEntry entry = CreateEntry(
             detail: "Snow Dozer",
+            vehicleType: "大型ロータリ除雪車",
             specification: "8t",
             registrationNumber: "札幌 100 あ 12-34",
             driver: "Yamada");
@@ -165,6 +167,7 @@ public sealed class RosterFilterTests
     private static RosterEntry CreateEntry(
         long controlNumber = 100,
         string detail = "",
+        string vehicleType = "",
         string specification = "",
         string registrationNumber = "",
         string driver = "",
@@ -175,6 +178,7 @@ public sealed class RosterFilterTests
         {
             ControlNumber = controlNumber,
             Detail = detail,
+            VehicleType = vehicleType,
             Specification = specification,
             RegistrationNumber = registrationNumber,
             Driver = driver,

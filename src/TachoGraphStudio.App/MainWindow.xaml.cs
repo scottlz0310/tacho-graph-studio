@@ -186,6 +186,14 @@ public sealed partial class MainWindow : Window
 
     private async void OnSelectOutputDirectoryButtonClick(object sender, RoutedEventArgs e)
     {
+        if (await PickOutputDirectoryAsync() is { } folderPath)
+        {
+            StageViewModel.OutputDirectory = folderPath;
+        }
+    }
+
+    private async Task<string?> PickOutputDirectoryAsync()
+    {
         FolderPicker picker = new()
         {
             SuggestedStartLocation = PickerLocationId.PicturesLibrary,
@@ -194,16 +202,12 @@ public sealed partial class MainWindow : Window
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
 
         StorageFolder? folder = await picker.PickSingleFolderAsync();
-        if (folder is not null)
-        {
-            // 永続化(前回出力先の復元)は #15
-            StageViewModel.OutputDirectory = folder.Path;
-        }
+        return folder?.Path;
     }
 
     private async void OnSaveAndAdvanceButtonClick(object sender, RoutedEventArgs e)
     {
-        await StageViewModel.SaveAndAdvanceAsync();
+        await StageViewModel.SaveAndAdvanceAsync(PickOutputDirectoryAsync);
     }
 
 
@@ -529,6 +533,11 @@ public sealed partial class MainWindow : Window
     }
 
     private async void OnRosterRetryButtonClick(object sender, RoutedEventArgs e)
+    {
+        await RosterViewModel.RefreshAsync();
+    }
+
+    private async void OnRosterSyncButtonClick(object sender, RoutedEventArgs e)
     {
         await RosterViewModel.RefreshAsync();
     }

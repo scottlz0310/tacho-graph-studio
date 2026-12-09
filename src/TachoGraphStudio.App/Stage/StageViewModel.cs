@@ -34,7 +34,6 @@ public sealed partial class StageViewModel : ObservableObject
     // 出力先ディレクトリ(FR-19)。永続化は #15、当面はセッション内で保持する
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SaveTargetLabel))]
-    [NotifyPropertyChangedFor(nameof(CanSave))]
     public partial string? OutputDirectory { get; set; }
 
     [ObservableProperty]
@@ -158,9 +157,9 @@ public sealed partial class StageViewModel : ObservableObject
     public bool HasSaveError => SaveError is not null;
 
     // 文字なし保存は手書きスキップ時のみ許可する(FR-17)。様式未選択のまま
-    // 文字なし PNG を成功扱いで保存しない
+    // 文字なし PNG を成功扱いで保存しない。出力先未設定時は保存ボタン押下時に
+    // フォルダ選択ダイアログを開くため CanSave を有効にする(#194)
     public bool CanSave => SelectedDisc is not null
-        && OutputDirectory is not null
         && !IsSaving
         && (SelectedDisc.Metadata.SkipHandwritten || SelectedTemplate is not null);
 
@@ -181,7 +180,7 @@ public sealed partial class StageViewModel : ObservableObject
                 metadata.SkipHandwritten);
 
             return OutputDirectory is null
-                ? $"保存先: (未選択) {fileName}"
+                ? $"保存先: (未設定 — 保存時に選択) {fileName}"
                 : $"保存先: {Path.Combine(OutputDirectory, fileName)}";
         }
     }
@@ -368,9 +367,16 @@ public sealed partial class StageViewModel : ObservableObject
 
     // 確定保存して次へ(FR-19〜21): 回転・文字入れを本合成した透過 PNG を保存し、
     // 円盤を処理済みにして次の未処理円盤へ自動遷移する。同名ファイルは上書きする
-    public async Task<bool> SaveAndAdvanceAsync(CancellationToken cancellationToken = default)
+    public Task<bool> SaveAndAdvanceAsync(CancellationToken cancellationToken = default) =>
+        SaveAndAdvanceAsync(selectOutputDirectoryAsync: null, cancellationToken);
+
+    // 出力先未設定時は selectOutputDirectoryAsync でフォルダ選択を促してから保存する(#194)。
+    // 選択がキャンセルされた場合は保存せず false を返す
+    public async Task<bool> SaveAndAdvanceAsync(
+        Func<Task<string?>>? selectOutputDirectoryAsync,
+        CancellationToken cancellationToken = default)
     {
-        if (SelectedDisc is not { } item || OutputDirectory is not { } outputDirectory || IsSaving)
+        if (SelectedDisc is not { } item || IsSaving)
         {
             return false;
         }
@@ -383,6 +389,11 @@ public sealed partial class StageViewModel : ObservableObject
 
         // 文字なし合成は手書きスキップ時のみ許可する(FR-17)。様式未選択の保存は拒否
         if (!skipHandwritten && template is null)
+        {
+            return false;
+        }
+
+        if (OutputDirectory is null && selectOutputDirectoryAsync is null)
         {
             return false;
         }
@@ -403,6 +414,19 @@ public sealed partial class StageViewModel : ObservableObject
         SaveError = null;
         try
         {
+            string? outputDirectory = OutputDirectory;
+            if (outputDirectory is null)
+            {
+                string? selectedDirectory = await selectOutputDirectoryAsync!();
+                if (string.IsNullOrWhiteSpace(selectedDirectory))
+                {
+                    return false;
+                }
+
+                OutputDirectory = selectedDirectory;
+                outputDirectory = selectedDirectory;
+            }
+
             byte[] png = await Task.Run(
                 () => DiscComposer.ComposePng(
                     disc.Bgra,

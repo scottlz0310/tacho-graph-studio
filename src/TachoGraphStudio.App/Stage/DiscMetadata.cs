@@ -17,7 +17,7 @@ public sealed partial class DiscMetadata : ObservableObject
     [ObservableProperty]
     public partial string DriverName { get; set; } = "";
 
-    // テンプレートの vehicle_type フィールド用。名簿反映でのみ設定される(エディタ UI には出さない)
+    // テンプレートの vehicle_type フィールド用。名簿反映およびメタデータエディタの「機械名」欄で編集できる(#194)
     [ObservableProperty]
     public partial string VehicleType { get; set; } = "";
 

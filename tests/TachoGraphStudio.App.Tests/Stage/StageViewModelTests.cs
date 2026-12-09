@@ -978,17 +978,82 @@ public sealed class StageViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveAndAdvanceAsync_WithoutOutputDirectoryReturnsFalse()
+    public async Task SaveAndAdvanceAsync_WithoutOutputDirectoryAndNoPickerReturnsFalse()
     {
         FakeStagePipeline pipeline = new() { Discs = [BuildDisc(0)] };
         StageViewModel viewModel = CreateViewModel(pipeline);
         await viewModel.ImportAsync((string[])["sheet.pdf"]);
+        viewModel.SelectedTemplate = BuildStoredTemplate();
+
+        // 出力先未設定でも様式が選ばれていれば保存ボタン自体は押せる(#194)
+        Assert.True(viewModel.CanSave);
+        Assert.Contains("保存時に選択", viewModel.SaveTargetLabel, StringComparison.Ordinal);
 
         bool saved = await viewModel.SaveAndAdvanceAsync();
 
         Assert.False(saved);
-        Assert.False(viewModel.CanSave);
         Assert.Equal(DiscStatus.Pending, viewModel.Discs[0].Status);
+    }
+
+    [Fact]
+    public async Task SaveAndAdvanceAsync_WithoutOutputDirectoryPromptsPickerAndSaves()
+    {
+        FakeStagePipeline pipeline = new() { Discs = [BuildDisc(0), BuildDisc(1)] };
+        StageViewModel viewModel = CreateViewModel(pipeline);
+        await viewModel.ImportAsync((string[])["sheet.pdf"]);
+        viewModel.SelectedTemplate = BuildStoredTemplate();
+        int pickerCalls = 0;
+
+        bool saved = await viewModel.SaveAndAdvanceAsync(() =>
+        {
+            pickerCalls++;
+            return Task.FromResult<string?>(_temporaryDirectory);
+        });
+
+        Assert.True(saved);
+        Assert.Equal(1, pickerCalls);
+        Assert.Equal(_temporaryDirectory, viewModel.OutputDirectory);
+        Assert.Equal(DiscStatus.Done, viewModel.Discs[0].Status);
+        Assert.Same(viewModel.Discs[1], viewModel.SelectedDisc);
+        Assert.True(File.Exists(Path.Combine(_temporaryDirectory, "20260719__.png")));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task SaveAndAdvanceAsync_WithoutOutputDirectoryCancelsWhenPickerReturnsEmpty(string? pickedPath)
+    {
+        FakeStagePipeline pipeline = new() { Discs = [BuildDisc(0)] };
+        StageViewModel viewModel = CreateViewModel(pipeline);
+        await viewModel.ImportAsync((string[])["sheet.pdf"]);
+        viewModel.SelectedTemplate = BuildStoredTemplate();
+
+        bool saved = await viewModel.SaveAndAdvanceAsync(() => Task.FromResult(pickedPath));
+
+        Assert.False(saved);
+        Assert.Null(viewModel.OutputDirectory);
+        Assert.False(viewModel.IsSaving);
+        Assert.Equal(DiscStatus.Pending, viewModel.Discs[0].Status);
+    }
+
+    [Fact]
+    public async Task SaveAndAdvanceAsync_WithoutTemplateDoesNotInvokePicker()
+    {
+        FakeStagePipeline pipeline = new() { Discs = [BuildDisc(0)] };
+        StageViewModel viewModel = CreateViewModel(pipeline);
+        await viewModel.ImportAsync((string[])["sheet.pdf"]);
+        int pickerCalls = 0;
+
+        bool saved = await viewModel.SaveAndAdvanceAsync(() =>
+        {
+            pickerCalls++;
+            return Task.FromResult<string?>(_temporaryDirectory);
+        });
+
+        Assert.False(saved);
+        Assert.Equal(0, pickerCalls);
+        Assert.False(viewModel.CanSave);
     }
 
     [Fact]
