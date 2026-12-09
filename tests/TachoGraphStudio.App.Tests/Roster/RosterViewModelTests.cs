@@ -347,6 +347,62 @@ public sealed class RosterViewModelTests
         Assert.Null(viewModel.JumpToControlNumber());
     }
 
+    // DB同期ボタンの有効状態と二重実行防止(#194)
+    [Fact]
+    public async Task CanRefresh_ReflectsConnectionAndLoadingStateAndPreventsReentry()
+    {
+        TaskCompletionSource<RosterResult> gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        CountingRosterClient client = new(() => gate.Task);
+        RosterViewModel viewModel = new(new NullFilterSettingsStore());
+
+        Assert.False(viewModel.CanRefresh);
+
+        viewModel.SetRosterClient(client);
+        Assert.True(viewModel.CanRefresh);
+
+        Task firstRefresh = viewModel.RefreshAsync();
+        Assert.True(viewModel.IsLoading);
+        Assert.False(viewModel.CanRefresh);
+
+        // 同期中の再呼び出しは無視される
+        await viewModel.RefreshAsync();
+        Assert.Equal(1, client.CallCount);
+
+        gate.SetResult(CreateRosterResult(100));
+        await firstRefresh;
+
+        Assert.False(viewModel.IsLoading);
+        Assert.True(viewModel.CanRefresh);
+
+        viewModel.SetRosterClient(null);
+        Assert.False(viewModel.CanRefresh);
+        Assert.Null(viewModel.LastRetrievedAt);
+    }
+
+    [Theory]
+    [InlineData(RosterDataSource.Remote, "最終同期:")]
+    [InlineData(RosterDataSource.Cache, "オフラインキャッシュ")]
+    public async Task DataSourceLabel_IncludesFormattedLocalTimestamp(
+        RosterDataSource source,
+        string expectedPrefix)
+    {
+        RosterResult result = new(
+            (RosterEntry[])[new RosterEntry { ControlNumber = 100, Detail = "除雪車", IsTachoTarget = true }],
+            source,
+            RetrievedAt);
+        RosterViewModel viewModel = new(new NullFilterSettingsStore());
+        viewModel.SetRosterClient(new StubRosterClient(result));
+
+        await viewModel.RefreshAsync();
+
+        Assert.Equal(RetrievedAt, viewModel.LastRetrievedAt);
+        Assert.Contains(expectedPrefix, viewModel.DataSourceLabel, StringComparison.Ordinal);
+        string expectedTime = source == RosterDataSource.Remote
+            ? RetrievedAt.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture)
+            : RetrievedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture);
+        Assert.Contains(expectedTime, viewModel.DataSourceLabel, StringComparison.Ordinal);
+    }
+
     private static async Task<RosterViewModel> CreateLoadedViewModelAsync(params long[] controlNumbers)
     {
         RosterViewModel viewModel = new(new NullFilterSettingsStore());
@@ -448,6 +504,24 @@ public sealed class RosterViewModelTests
 
         public Task WriteAsync(RosterFilterSettings settings, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+    }
+
+    private sealed class CountingRosterClient : IRosterClient
+    {
+        private readonly Func<Task<RosterResult>> _factory;
+
+        public CountingRosterClient(Func<Task<RosterResult>> factory)
+        {
+            _factory = factory;
+        }
+
+        public int CallCount { get; private set; }
+
+        public Task<RosterResult> GetRosterAsync(CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return _factory();
+        }
     }
 
     private sealed class StubRosterClient : IRosterClient

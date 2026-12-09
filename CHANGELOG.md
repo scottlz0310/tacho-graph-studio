@@ -6,8 +6,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- App: メタデータエディタに「機械名」（`VehicleType`）の手修正欄を追加し、プレビューおよび本合成へリアルタイム反映されるようにした（#194）
+- App/Core: 名簿テーブルに「機械名」（機械台帳の備考欄 `vehicle_type`）列を追加し、キーワード検索の対象にも含めた。従来の細目列（`detail`）のヘッダーは「機材種」へ変更した（#194）
+- App: 名簿サイドバーに「DB同期」ボタンと最終同期時刻の表示を追加し、起動中でも手動で Supabase から最新の名簿・業者一覧を再取得できるようにした（#194）
+
 ### Changed
 
+- App: 「処理対象日」のカレンダー選択をトップバーから下部メタデータエディタ左端へ移動し、個別の「印字日付」手修正欄とあわせて 2 段レイアウトへ整理した（#194）
+- App: 出力先フォルダが未設定でも「確定保存して次へ」ボタンを有効とし、押下時に自動でフォルダ選択ダイアログを開いて設定後にそのまま保存へ進むようにした（#194）
 - App/CI: Windows SDK ターゲットバージョンを `10.0.22621.0` から `10.0.26100.0` へ引き上げ、`Directory.Build.props` へ集約した。あわせて `renovate.json` に `customManagers` を追加し、`Directory.Build.props` と `Package.appxmanifest` の Windows SDK バージョンを `Microsoft.Windows.SDK.NET.Ref`（GA）に連動して自動追跡するようにした（[#191](https://github.com/scottlz0310/tacho-graph-studio/pull/191) 対応）
 - CI: リリースを release-automate 経由に移行した。手動の Prepare Release が `chore(release): vX.Y.Z` の準備 PR（CHANGELOG の確定）を作り、そのマージで release.yml が draft の Release とタグを作成する。MSIX のビルド・署名、成果物の添付、Release からの再取得による SHA-256 照合を経て、Release を公開する。タグの手動 push による発行は廃止した。CHANGELOG には release-automate が要求する `## [Unreleased]` 見出しと比較リンクを追加した（#164）
 - `renovate.json` の `extends` から、中央プリセットで解除済みの非推奨プリセット（`options/automerge`・`options/schedule`・`options/security`）への参照を削除した。スケジュール・待機期間・自動マージ等は中央側で既に解除されているため更新の挙動は変わらず、Dependency Dashboard の警告表示が消える。
