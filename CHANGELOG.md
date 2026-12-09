@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
 ### Added
 
 - App/Core: 名簿テーブル各列の幅調整を `app-state.json` へ永続化して次回起動時に復元できるようにし、セルへのマウスオン時に全文を ToolTip でポップアップ表示するようにした。あわせて、選択円盤の変更（「確定保存して次へ」等）に合わせてサムネイル列が自動スクロール追従するようにした（#198）
@@ -263,4 +265,5 @@ Phase 1〜4（プロジェクト骨格・MSIX 配布・名簿連携・画像処�
 - `AtomicJsonFile<TDocument>` を `Core.Roster` から `Core.Persistence` へ移動し public 化（App 側の `ISecretStore` 実装からも再利用するため）
 - App: Supabase 未設定・無効時の導線をトップレベル `InfoBar` から名簿サイドバー内の表示に統合(アーキテクチャ §3.3 の方針どおり、名簿パネル実装後は同パネル内の導線に一本化)
 
-[Unreleased]: https://github.com/scottlz0310/tacho-graph-studio/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/scottlz0310/tacho-graph-studio/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/scottlz0310/tacho-graph-studio/compare/v0.3.1...v0.4.0
