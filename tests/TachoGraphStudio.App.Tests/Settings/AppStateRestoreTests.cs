@@ -44,4 +44,113 @@ public sealed class AppStateRestoreTests
     {
         Assert.Equal(expected, AppStateRestore.ResolveSidebarWidth(savedWidth, MinWidth, MaxWidth));
     }
+
+    private static readonly PaneWidthConstraint SidebarSpec = new(420, 240, 720);
+    private static readonly PaneWidthConstraint ThumbnailSpec = new(140, 108, 260);
+    private static readonly PaneWidthConstraint RotationSpec = new(116, 96, 200);
+    private static readonly PaneWidthConstraint MetadataSpec = new(280, 220, 440);
+    private const double ReservedWidth = 360.0; // 余白 32 + スプリッタ 48 + プレビュー最小幅 280
+
+    [Fact]
+    public void ResolvePaneWidths_UsesDefaultsWhenUnsetAndFitsWideWindow()
+    {
+        ResolvedPaneWidths resolved = AppStateRestore.ResolvePaneWidths(
+            null,
+            null,
+            null,
+            null,
+            SidebarSpec,
+            ThumbnailSpec,
+            RotationSpec,
+            MetadataSpec,
+            availableWidth: 1920,
+            reservedWidth: ReservedWidth);
+
+        Assert.Equal(new ResolvedPaneWidths(420, 140, 116, 280), resolved);
+    }
+
+    [Fact]
+    public void ResolvePaneWidths_KeepsSavedWidthsWithinBudget()
+    {
+        ResolvedPaneWidths resolved = AppStateRestore.ResolvePaneWidths(
+            500,
+            160,
+            130,
+            320,
+            SidebarSpec,
+            ThumbnailSpec,
+            RotationSpec,
+            MetadataSpec,
+            availableWidth: 1920,
+            reservedWidth: ReservedWidth);
+
+        Assert.Equal(new ResolvedPaneWidths(500, 160, 130, 320), resolved);
+    }
+
+    // 広い画面で保存した幅を狭い画面で復元しても中央プレビューの最小幅を割らないよう按分縮小する(#196)
+    [Fact]
+    public void ResolvePaneWidths_ProportionallyShrinksSlackWhenExceedingAvailableWidth()
+    {
+        // 保存合計 = 640 + 208 + 146 + 320 = 1314 (余裕合計 = 400 + 100 + 50 + 100 = 650)
+        // 予算 = 1349 - 360 = 989 → 超過 325 (余裕合計のちょうど 50%)
+        ResolvedPaneWidths resolved = AppStateRestore.ResolvePaneWidths(
+            640,
+            208,
+            146,
+            320,
+            SidebarSpec,
+            ThumbnailSpec,
+            RotationSpec,
+            MetadataSpec,
+            availableWidth: 1349,
+            reservedWidth: ReservedWidth);
+
+        Assert.Equal(440, resolved.Sidebar, precision: 6);
+        Assert.Equal(158, resolved.Thumbnail, precision: 6);
+        Assert.Equal(121, resolved.Rotation, precision: 6);
+        Assert.Equal(270, resolved.Metadata, precision: 6);
+    }
+
+    // 極端に狭いウィンドウでは各ペインを最小幅へフォールバックする
+    [Theory]
+    [InlineData(800.0)]
+    [InlineData(500.0)]
+    public void ResolvePaneWidths_FallsBackToMinimumsWhenWindowTooNarrow(double availableWidth)
+    {
+        ResolvedPaneWidths resolved = AppStateRestore.ResolvePaneWidths(
+            600,
+            220,
+            180,
+            400,
+            SidebarSpec,
+            ThumbnailSpec,
+            RotationSpec,
+            MetadataSpec,
+            availableWidth: availableWidth,
+            reservedWidth: ReservedWidth);
+
+        Assert.Equal(new ResolvedPaneWidths(240, 108, 96, 220), resolved);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0.0)]
+    [InlineData(-100.0)]
+    [InlineData(double.NaN)]
+    public void ResolvePaneWidths_WithoutValidAvailableWidthSkipsBudgetShrink(double? availableWidth)
+    {
+        ResolvedPaneWidths resolved = AppStateRestore.ResolvePaneWidths(
+            700,
+            250,
+            190,
+            420,
+            SidebarSpec,
+            ThumbnailSpec,
+            RotationSpec,
+            MetadataSpec,
+            availableWidth: availableWidth,
+            reservedWidth: ReservedWidth);
+
+        Assert.Equal(new ResolvedPaneWidths(700, 250, 190, 420), resolved);
+    }
 }

@@ -61,23 +61,26 @@
             Title="設定の保存に失敗しました" />
         <Grid Grid.Row="2" Padding="16,0,16,16">
             <Grid.ColumnDefinitions>
-                <!-- サイドバー幅はスプリッタで可変(#25)。ウィンドウ状態の永続化は #15 -->
+                <!-- 5 ペイン構成(#196): 名簿 | スプリッタ | ステージ(サムネイル|プレビュー|回転補正|手書き・保存) -->
                 <ColumnDefinition
                     x:Name="SidebarColumn"
                     MinWidth="240"
                     MaxWidth="720"
                     Width="420" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition MinWidth="480" Width="*" />
+                <!-- 内側 4 ペイン最小幅合計 + スプリッタ 3 本 (108+12+280+12+96+12+220 = 740) -->
+                <ColumnDefinition MinWidth="740" Width="*" />
             </Grid.ColumnDefinitions>
             <!-- 名簿サイドバー（UR-01, UR-02） -->
             <Border
+                x:Name="SidebarPane"
                 Grid.Column="0"
                 Padding="12"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                CornerRadius="4">
+                CornerRadius="4"
+                SizeChanged="OnPaneSizeChanged">
                 <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="8">
                     <InfoBar
                         Grid.Row="0"
@@ -252,14 +255,14 @@
             <!-- キーボード操作(矢印キー)・AutomationPeer を備えた toolkit GridSplitter を使う -->
             <controls:GridSplitter
                 Grid.Column="1"
-                Width="16"
+                Width="12"
                 AutomationProperties.Name="名簿サイドバーの幅"
-                ResizeBehavior="BasedOnAlignment"
+                ResizeBehavior="PreviousAndNext"
                 ResizeDirection="Columns" />
-            <!-- ステージ（FR-04, FR-06〜08: サムネイルナビ＋プレビュー＋回転補正） -->
+            <!-- ステージ（FR-04, FR-06〜08, #196: コマンドバー＋独立 4 ペイン） -->
             <Grid
                 Grid.Column="2"
-                RowDefinitions="Auto,Auto,*,Auto,Auto"
+                RowDefinitions="Auto,Auto,*"
                 RowSpacing="12">
                 <StackPanel
                     Grid.Row="0"
@@ -316,216 +319,283 @@
                         Severity="Warning"
                         Title="PDF での取り込みを推奨します" />
                 </StackPanel>
-                <!-- 左: 縦サムネイル / 中央: プレビュー / 右: 回転補正レール (#53) -->
-                <Grid
-                    Grid.Row="2"
-                    ColumnDefinitions="Auto,*,Auto"
-                    ColumnSpacing="12">
-                    <Border
-                        Grid.Column="0"
-                        Width="112"
-                        Padding="4"
-                        Background="{ThemeResource LayerFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        CornerRadius="4">
-                        <ListView
-                            AutomationProperties.Name="円盤サムネイル"
-                            ItemsSource="{x:Bind StageViewModel.Discs}"
-                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                            ScrollViewer.HorizontalScrollMode="Disabled"
-                            ScrollViewer.VerticalScrollBarVisibility="Auto"
-                            ScrollViewer.VerticalScrollMode="Enabled"
-                            SelectedItem="{x:Bind StageViewModel.SelectedDisc, Mode=TwoWay}"
-                            SelectionMode="Single">
-                            <ListView.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <ItemsStackPanel Orientation="Vertical" />
-                                </ItemsPanelTemplate>
-                            </ListView.ItemsPanel>
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="stage:DiscWorkItem">
-                                    <StackPanel
-                                        Width="88"
-                                        Padding="4,8"
-                                        Spacing="4">
-                                        <TextBlock
-                                            HorizontalAlignment="Center"
-                                            FontWeight="SemiBold"
-                                            Text="{x:Bind Label}" />
-                                        <Border
-                                            Width="72"
-                                            Height="72"
-                                            HorizontalAlignment="Center"
-                                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                            CornerRadius="4">
-                                            <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="Uniform" />
-                                        </Border>
-                                        <TextBlock
-                                            HorizontalAlignment="Center"
-                                            FontSize="11"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Text="{x:Bind StatusLabel, Mode=OneWay}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </Border>
-                    <Border
-                        Grid.Column="1"
-                        Background="{ThemeResource LayerFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        CornerRadius="4">
-                        <Grid>
-                            <stage:DiscPreviewControl
-                                Angle="{x:Bind StageViewModel.SelectedDisc.RotationAngle, Mode=TwoWay, FallbackValue=0}"
-                                FullscreenRequested="OnPreviewFullscreenRequested"
-                                Metadata="{x:Bind StageViewModel.SelectedDisc.Metadata, Mode=OneWay, FallbackValue={x:Null}}"
-                                Source="{x:Bind StageViewModel.SelectedDisc.Preview, Mode=OneWay, FallbackValue={x:Null}}"
-                                TextTemplate="{x:Bind StageViewModel.SelectedTemplate.Template, Mode=OneWay, FallbackValue={x:Null}}" />
-                            <TextBlock
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="シートを取り込むと円盤のプレビューが表示されます"
-                                Visibility="{x:Bind StageViewModel.IsEmptyStateVisible, Mode=OneWay}" />
-                        </Grid>
-                    </Border>
-                    <!-- 回転補正（FR-07: 縦スライダー・数値入力・リセット） -->
-                    <Border
-                        Grid.Column="2"
-                        MinWidth="136"
-                        Padding="12"
-                        Background="{ThemeResource LayerFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        CornerRadius="4">
-                        <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
-                            <TextBlock
-                                HorizontalAlignment="Center"
-                                FontWeight="SemiBold"
-                                Text="回転補正" />
-                            <!-- カーソルキー 1 回押下のステップは SmallChange(既定 1)。StepFrequency は
-                                 値の丸め幅なので、0.1 度を保持できるよう両方を揃える。
-                                 連続押下の加速は code-behind で上乗せする(#133) -->
-                            <Slider
-                                x:Name="RotationSlider"
-                                Grid.Row="1"
-                                HorizontalAlignment="Center"
-                                AutomationProperties.Name="回転角度"
-                                IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
-                                Maximum="180"
-                                Minimum="-180"
-                                Orientation="Vertical"
-                                SmallChange="0.1"
-                                StepFrequency="0.1"
-                                Value="{x:Bind StageViewModel.SelectedDisc.RotationAngle, Mode=TwoWay, FallbackValue=0}" />
-                            <NumberBox
-                                Grid.Row="2"
-                                Header="角度 (°)"
-                                IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
-                                Maximum="180"
-                                Minimum="-180"
-                                SmallChange="0.1"
-                                SpinButtonPlacementMode="Compact"
-                                Value="{x:Bind StageViewModel.SelectedDisc.RotationAngle, Mode=TwoWay, FallbackValue=0}" />
-                            <Button
-                                Grid.Row="3"
-                                HorizontalAlignment="Stretch"
-                                Click="OnResetRotationClick"
-                                Content="リセット"
-                                IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}" />
-                        </Grid>
-                    </Border>
-                </Grid>
-                <!-- メタデータエディタ(FR-13〜15, FR-17, #194): 処理対象日(一括)＋円盤ごとの手修正 -->
-                <Grid RowDefinitions="Auto,Auto" RowSpacing="8" Grid.Row="3">
-                    <Grid
-                        Grid.Row="0"
-                        ColumnDefinitions="Auto,*,Auto"
-                        ColumnSpacing="12">
-                        <CalendarDatePicker
-                            x:Name="TargetDatePicker"
+                <!-- 独立 4 ペイン(#196): [サムネイル|円盤プレビュー|回転補正](*) | 手書き・保存
+                     外側を 2 段 Grid に分け、手書き・保存ペインの幅調整が回転補正ではなく
+                     中央の円盤プレビュー(*)とやり取りされるようにする -->
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <!-- 内側 3 ペイン最小幅合計 + スプリッタ 2 本 (108+12+280+12+96 = 508) -->
+                        <ColumnDefinition MinWidth="508" Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition
+                            x:Name="MetadataColumn"
+                            MinWidth="220"
+                            MaxWidth="440"
+                            Width="280" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                x:Name="ThumbnailColumn"
+                                MinWidth="108"
+                                MaxWidth="260"
+                                Width="140" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition
+                                x:Name="PreviewColumn"
+                                MinWidth="280"
+                                Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition
+                                x:Name="RotationColumn"
+                                MinWidth="96"
+                                MaxWidth="200"
+                                Width="116" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            x:Name="ThumbnailPane"
                             Grid.Column="0"
-                            DateChanged="OnTargetDatePickerDateChanged"
-                            DateFormat="{}{year.full}/{month.integer(2)}/{day.integer(2)}"
-                            Header="処理対象日（一括）" />
-                        <TextBox
+                            Padding="4"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            SizeChanged="OnPaneSizeChanged">
+                            <ListView
+                                AutomationProperties.Name="円盤サムネイル"
+                                ItemsSource="{x:Bind StageViewModel.Discs}"
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                ScrollViewer.HorizontalScrollMode="Disabled"
+                                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                ScrollViewer.VerticalScrollMode="Enabled"
+                                SelectedItem="{x:Bind StageViewModel.SelectedDisc, Mode=TwoWay}"
+                                SelectionMode="Single">
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="4,2" />
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                                <ListView.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <ItemsStackPanel Orientation="Vertical" />
+                                    </ItemsPanelTemplate>
+                                </ListView.ItemsPanel>
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="stage:DiscWorkItem">
+                                        <StackPanel
+                                            Padding="4,8"
+                                            HorizontalAlignment="Stretch"
+                                            Spacing="4">
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontWeight="SemiBold"
+                                                Text="{x:Bind Label}" />
+                                            <Border
+                                                Width="84"
+                                                Height="84"
+                                                HorizontalAlignment="Center"
+                                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                CornerRadius="4">
+                                                <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="Uniform" />
+                                            </Border>
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="{x:Bind StatusLabel, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Border>
+                        <controls:GridSplitter
                             Grid.Column="1"
-                            Header="印字日付（個別手修正可）"
-                            IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
-                            Text="{x:Bind StageViewModel.SelectedDisc.Metadata.PrintDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <CheckBox
+                            Width="12"
+                            AutomationProperties.Name="サムネイル列の幅"
+                            ResizeBehavior="PreviousAndNext"
+                            ResizeDirection="Columns" />
+                        <Border
                             Grid.Column="2"
-                            VerticalAlignment="Bottom"
-                            Content="この円盤は手書き"
-                            IsChecked="{x:Bind StageViewModel.SelectedDisc.Metadata.SkipHandwritten, Mode=TwoWay}"
-                            IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}" />
-                    </Grid>
-                    <Grid
-                        Grid.Row="1"
-                        ColumnDefinitions="*,*,*"
-                        ColumnSpacing="12">
-                        <TextBox
-                            Grid.Column="0"
-                            Header="機械名"
-                            IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
-                            Text="{x:Bind StageViewModel.SelectedDisc.Metadata.VehicleType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox
-                            Grid.Column="1"
-                            Header="登録番号"
-                            IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
-                            Text="{x:Bind StageViewModel.SelectedDisc.Metadata.RegistrationNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox
-                            Grid.Column="2"
-                            Header="運転者名（臨時手修正可）"
-                            IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
-                            Text="{x:Bind StageViewModel.SelectedDisc.Metadata.DriverName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    </Grid>
-                </Grid>
-                <!-- 保存アクションバー(FR-19〜21): ファイル名プレビュー・確定保存して次へ -->
-                <StackPanel Grid.Row="4" Spacing="8">
-                    <InfoBar
-                        IsClosable="True"
-                        IsOpen="{x:Bind StageViewModel.HasSaveError, Mode=OneWay}"
-                        Message="{x:Bind StageViewModel.SaveError, Mode=OneWay}"
-                        Severity="Error" />
-                    <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="12">
-                        <TextBlock
-                            Grid.Column="0"
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{x:Bind StageViewModel.SaveTargetLabel, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis" />
-                        <ComboBox
-                            Grid.Column="1"
-                            MinWidth="96"
-                            AutomationProperties.Name="出力 DPI"
-                            Header="出力 DPI"
-                            ItemsSource="{x:Bind StageViewModel.ExportDpiOptions}"
-                            SelectedItem="{x:Bind StageViewModel.ExportDpi, Mode=TwoWay}"
-                            ToolTipService.ToolTip="PNG の出力解像度を選択" />
-                        <Button
-                            Grid.Column="2"
-                            Click="OnSelectOutputDirectoryButtonClick"
-                            Content="出力先..." />
-                        <ProgressRing
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                            <Grid>
+                                <stage:DiscPreviewControl
+                                    Angle="{x:Bind StageViewModel.SelectedDisc.RotationAngle, Mode=TwoWay, FallbackValue=0}"
+                                    FullscreenRequested="OnPreviewFullscreenRequested"
+                                    Metadata="{x:Bind StageViewModel.SelectedDisc.Metadata, Mode=OneWay, FallbackValue={x:Null}}"
+                                    Source="{x:Bind StageViewModel.SelectedDisc.Preview, Mode=OneWay, FallbackValue={x:Null}}"
+                                    TextTemplate="{x:Bind StageViewModel.SelectedTemplate.Template, Mode=OneWay, FallbackValue={x:Null}}" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="シートを取り込むと円盤のプレビューが表示されます"
+                                    Visibility="{x:Bind StageViewModel.IsEmptyStateVisible, Mode=OneWay}" />
+                            </Grid>
+                        </Border>
+                        <controls:GridSplitter
                             Grid.Column="3"
-                            Width="24"
-                            Height="24"
-                            VerticalAlignment="Center"
-                            IsActive="{x:Bind StageViewModel.IsSaving, Mode=OneWay}"
-                            Visibility="{x:Bind StageViewModel.IsSaving, Mode=OneWay}" />
-                        <Button
+                            Width="12"
+                            AutomationProperties.Name="回転補正列の幅"
+                            ResizeBehavior="PreviousAndNext"
+                            ResizeDirection="Columns" />
+                        <!-- 回転補正（FR-07, #196: 縦スライダー高さを維持しつつ横幅スリム化） -->
+                        <Border
+                            x:Name="RotationPane"
                             Grid.Column="4"
-                            Click="OnSaveAndAdvanceButtonClick"
-                            Content="確定保存して次へ"
-                            IsEnabled="{x:Bind StageViewModel.CanSave, Mode=OneWay}"
-                            Style="{StaticResource AccentButtonStyle}" />
+                            Padding="8"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            SizeChanged="OnPaneSizeChanged">
+                            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="回転補正" />
+                                <!-- カーソルキー 1 回押下のステップは SmallChange(既定 1)。StepFrequency は
+                                     値の丸め幅なので、0.1 度を保持できるよう両方を揃える。
+                                     連続押下の加速は code-behind で上乗せする(#133) -->
+                                <Slider
+                                    x:Name="RotationSlider"
+                                    Grid.Row="1"
+                                    HorizontalAlignment="Center"
+                                    AutomationProperties.Name="回転角度"
+                                    IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
+                                    Maximum="180"
+                                    Minimum="-180"
+                                    Orientation="Vertical"
+                                    SmallChange="0.1"
+                                    StepFrequency="0.1"
+                                    Value="{x:Bind StageViewModel.SelectedDisc.RotationAngle, Mode=TwoWay, FallbackValue=0}" />
+                                <NumberBox
+                                    Grid.Row="2"
+                                    Header="角度 (°)"
+                                    IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
+                                    Maximum="180"
+                                    Minimum="-180"
+                                    SmallChange="0.1"
+                                    SpinButtonPlacementMode="Compact"
+                                    Value="{x:Bind StageViewModel.SelectedDisc.RotationAngle, Mode=TwoWay, FallbackValue=0}" />
+                                <Button
+                                    Grid.Row="3"
+                                    HorizontalAlignment="Stretch"
+                                    Click="OnResetRotationClick"
+                                    Content="リセット"
+                                    IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}" />
+                            </Grid>
+                        </Border>
                     </Grid>
-                </StackPanel>
+                    <controls:GridSplitter
+                        Grid.Column="1"
+                        Width="12"
+                        AutomationProperties.Name="手書き・保存ペインの幅"
+                        ResizeBehavior="PreviousAndNext"
+                        ResizeDirection="Columns" />
+                    <!-- 右端ペイン(#196): メタデータ手修正(ScrollViewer)＋下端固定保存フッター -->
+                    <Border
+                        x:Name="MetadataPane"
+                        Grid.Column="2"
+                        Padding="12"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        SizeChanged="OnPaneSizeChanged">
+                        <Grid RowDefinitions="*,Auto" RowSpacing="12">
+                            <ScrollViewer
+                                Grid.Row="0"
+                                HorizontalScrollBarVisibility="Disabled"
+                                HorizontalScrollMode="Disabled"
+                                VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="10">
+                                    <CalendarDatePicker
+                                        x:Name="TargetDatePicker"
+                                        HorizontalAlignment="Stretch"
+                                        DateChanged="OnTargetDatePickerDateChanged"
+                                        DateFormat="{}{year.full}/{month.integer(2)}/{day.integer(2)}"
+                                        Header="処理対象日（一括）" />
+                                    <TextBox
+                                        Header="印字日付（個別手修正可）"
+                                        IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
+                                        Text="{x:Bind StageViewModel.SelectedDisc.Metadata.PrintDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <CheckBox
+                                        Content="この円盤は手書き"
+                                        IsChecked="{x:Bind StageViewModel.SelectedDisc.Metadata.SkipHandwritten, Mode=TwoWay}"
+                                        IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}" />
+                                    <TextBox
+                                        Header="機械名"
+                                        IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
+                                        Text="{x:Bind StageViewModel.SelectedDisc.Metadata.VehicleType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox
+                                        Header="登録番号"
+                                        IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
+                                        Text="{x:Bind StageViewModel.SelectedDisc.Metadata.RegistrationNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox
+                                        Header="運転者名（臨時手修正可）"
+                                        IsEnabled="{x:Bind StageViewModel.HasSelectedDisc, Mode=OneWay}"
+                                        Text="{x:Bind StageViewModel.SelectedDisc.Metadata.DriverName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                            <Border
+                                Grid.Row="1"
+                                Padding="0,12,0,0"
+                                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                BorderThickness="0,1,0,0">
+                                <StackPanel Spacing="8">
+                                    <InfoBar
+                                        IsClosable="True"
+                                        IsOpen="{x:Bind StageViewModel.HasSaveError, Mode=OneWay}"
+                                        Message="{x:Bind StageViewModel.SaveError, Mode=OneWay}"
+                                        Severity="Error" />
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        MaxLines="3"
+                                        Text="{x:Bind StageViewModel.SaveTargetLabel, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="Wrap"
+                                        ToolTipService.ToolTip="{x:Bind StageViewModel.SaveTargetLabel, Mode=OneWay}" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <ComboBox
+                                            Grid.Column="0"
+                                            HorizontalAlignment="Stretch"
+                                            AutomationProperties.Name="出力 DPI"
+                                            Header="出力 DPI"
+                                            ItemsSource="{x:Bind StageViewModel.ExportDpiOptions}"
+                                            SelectedItem="{x:Bind StageViewModel.ExportDpi, Mode=TwoWay}"
+                                            ToolTipService.ToolTip="PNG の出力解像度を選択" />
+                                        <Button
+                                            Grid.Column="1"
+                                            VerticalAlignment="Bottom"
+                                            Click="OnSelectOutputDirectoryButtonClick"
+                                            Content="出力先..." />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <ProgressRing
+                                            Grid.Column="0"
+                                            Width="20"
+                                            Height="20"
+                                            VerticalAlignment="Center"
+                                            IsActive="{x:Bind StageViewModel.IsSaving, Mode=OneWay}"
+                                            Visibility="{x:Bind StageViewModel.IsSaving, Mode=OneWay}" />
+                                        <Button
+                                            Grid.Column="1"
+                                            HorizontalAlignment="Stretch"
+                                            Click="OnSaveAndAdvanceButtonClick"
+                                            Content="確定保存して次へ"
+                                            IsEnabled="{x:Bind StageViewModel.CanSave, Mode=OneWay}"
+                                            Style="{StaticResource AccentButtonStyle}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Grid>
         </Grid>
         <!-- 全画面拡大プレビュー（FR-08） -->

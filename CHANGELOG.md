@@ -14,6 +14,7 @@
 
 ### Changed
 
+- App/Core: メイン画面を独立 5 ペイン構成（名簿・サムネイル・円盤プレビュー・回転補正・手書き/保存）へ刷新し、円盤プレビューと回転補正スライダーの高さをウィンドウ下端まで最大化した。全ペイン境界にドラッグ可能なスプリッタを配置し、各ペイン幅を `app-state.json` へ永続化して次回起動時に画面幅へクランプしつつ復元するようにした（#196）
 - App: 「処理対象日」のカレンダー選択をトップバーから下部メタデータエディタ左端へ移動し、個別の「印字日付」手修正欄とあわせて 2 段レイアウトへ整理した（#194）
 - App: 出力先フォルダが未設定でも「確定保存して次へ」ボタンを有効とし、押下時に自動でフォルダ選択ダイアログを開いて設定後にそのまま保存へ進むようにした（#194）
 - App/CI: Windows SDK ターゲットバージョンを `10.0.22621.0` から `10.0.26100.0` へ引き上げ、`Directory.Build.props` へ集約した。あわせて `renovate.json` に `customManagers` を追加し、`Directory.Build.props` と `Package.appxmanifest` の Windows SDK バージョンを `Microsoft.Windows.SDK.NET.Ref`（GA）に連動して自動追跡するようにした（[#191](https://github.com/scottlz0310/tacho-graph-studio/pull/191) 対応）

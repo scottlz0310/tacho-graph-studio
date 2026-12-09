@@ -62,6 +62,9 @@ public sealed class StageViewModelTests : IDisposable
         {
             LastShownVersion = "0.3.0",
             SidebarWidth = 480,
+            ThumbnailPaneWidth = 150,
+            RotationPaneWidth = 120,
+            MetadataPaneWidth = 300,
             Window = new WindowPlacement(10, 20, 1200, 800, IsMaximized: true),
         };
 
@@ -69,6 +72,9 @@ public sealed class StageViewModelTests : IDisposable
 
         Assert.Equal("0.3.0", captured.LastShownVersion);
         Assert.Equal(480, captured.SidebarWidth);
+        Assert.Equal(150, captured.ThumbnailPaneWidth);
+        Assert.Equal(120, captured.RotationPaneWidth);
+        Assert.Equal(300, captured.MetadataPaneWidth);
         Assert.Equal(new WindowPlacement(10, 20, 1200, 800, IsMaximized: true), captured.Window);
     }
 
