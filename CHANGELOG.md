@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- .NET SDK の版を、ワークフローの直書き（`dotnet-version`）から `global.json` に移した。CI は `global-json-file` で同じ版を入れる。ローカルの `dotnet` も、`global.json` の版（11.0.101 以上の同じ機能バンド）を使う。
+
 ## [0.4.0] - 2026-12-09
 
 ### Added
