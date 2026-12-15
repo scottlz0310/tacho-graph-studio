@@ -34,7 +34,7 @@ A3 スキャン画像（PDF/JPEG）から円盤チャートを自動分割し、
 
 ## 開発
 
-必要環境: Windows 11 + .NET 10 SDK
+必要環境: Windows 11 + .NET SDK（版は `global.json`）
 
 ```powershell
 dotnet build TachoGraphStudio.slnx -c Release -p:Platform=x64   # ビルド
