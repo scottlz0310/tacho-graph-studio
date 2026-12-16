@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `.gitattributes` を追加し、改行を LF に固定した（Windows の `core.autocrlf` で CRLF の作業ツリーになっても、リポジトリの内容は LF のまま）。
+
 ### Changed
 
 - `.gitignore` に `.env.*`（`.env.example` は除く）を追加し、`.env.production` などの環境変数ファイルを誤ってコミットしないようにした。
