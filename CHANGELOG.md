@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `.gitattributes` を追加し、改行を LF に固定した（Windows でも作業ツリーを LF でチェックアウトする）。`.editorconfig` に `end_of_line = lf` を指定し、`dotnet format` も LF を期待するようにした。
+
 ### Changed
 
 - `.gitignore` に `.env.*`（`.env.example` は除く）を追加し、`.env.production` などの環境変数ファイルを誤ってコミットしないようにした。
